@@ -1546,8 +1546,8 @@ async def stream_completion(
         }
         yield f"data: {json.dumps(data)}\n\n"
 
-    # Emit a usage-only chunk before [DONE]
-    if last_output:
+    # Emit a usage-only chunk before [DONE] (only when requested)
+    if last_output and request.stream_options and request.stream_options.include_usage:
         usage_chunk = {
             "id": f"cmpl-{uuid.uuid4().hex[:8]}",
             "object": "text_completion",
@@ -1704,7 +1704,7 @@ async def stream_chat_completion(
             prompt_tokens=last_output.prompt_tokens if last_output else 0,
             completion_tokens=last_output.completion_tokens if last_output else 0,
             total_tokens=(last_output.prompt_tokens + last_output.completion_tokens) if last_output else 0,
-        ),
+        ) if request.stream_options and request.stream_options.include_usage else None,
     )
     yield f"data: {final_chunk.model_dump_json()}\n\n"
 

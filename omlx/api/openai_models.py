@@ -114,6 +114,11 @@ class ResponseFormat(BaseModel):
 # Chat Completion
 # =============================================================================
 
+class StreamOptions(BaseModel):
+    """Options for streaming responses."""
+    include_usage: bool = False
+
+
 class ChatCompletionRequest(BaseModel):
     """Request for chat completion."""
     model: str
@@ -122,6 +127,7 @@ class ChatCompletionRequest(BaseModel):
     top_p: float | None = None
     max_tokens: Optional[int] = None
     stream: bool = False
+    stream_options: Optional[StreamOptions] = None
     stop: Optional[List[str]] = None
     # Tool calling
     tools: Optional[List[ToolDefinition]] = None
@@ -175,6 +181,7 @@ class CompletionRequest(BaseModel):
     top_p: float | None = None
     max_tokens: Optional[int] = None
     stream: bool = False
+    stream_options: Optional[StreamOptions] = None
     stop: Optional[List[str]] = None
 
 
