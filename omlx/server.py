@@ -1546,6 +1546,22 @@ async def stream_completion(
         }
         yield f"data: {json.dumps(data)}\n\n"
 
+    # Emit a usage-only chunk before [DONE]
+    if last_output:
+        usage_chunk = {
+            "id": f"cmpl-{uuid.uuid4().hex[:8]}",
+            "object": "text_completion",
+            "created": int(time.time()),
+            "model": request.model,
+            "choices": [],
+            "usage": {
+                "prompt_tokens": last_output.prompt_tokens,
+                "completion_tokens": last_output.completion_tokens,
+                "total_tokens": last_output.prompt_tokens + last_output.completion_tokens,
+            },
+        }
+        yield f"data: {json.dumps(usage_chunk)}\n\n"
+
     # Record metrics
     if last_output and last_output.finished:
         end_time = time.perf_counter()
@@ -1673,7 +1689,7 @@ async def stream_chat_completion(
             )
             yield f"data: {tc_chunk.model_dump_json()}\n\n"
 
-    # Final chunk with finish_reason
+    # Final chunk with finish_reason and usage
     finish_reason = "tool_calls" if tool_calls else (
         last_output.finish_reason if last_output else "stop"
     )
@@ -1684,6 +1700,11 @@ async def stream_chat_completion(
             delta=ChatCompletionChunkDelta(),
             finish_reason=finish_reason,
         )],
+        usage=Usage(
+            prompt_tokens=last_output.prompt_tokens if last_output else 0,
+            completion_tokens=last_output.completion_tokens if last_output else 0,
+            total_tokens=(last_output.prompt_tokens + last_output.completion_tokens) if last_output else 0,
+        ),
     )
     yield f"data: {final_chunk.model_dump_json()}\n\n"
 
