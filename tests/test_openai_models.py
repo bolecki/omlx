@@ -28,6 +28,7 @@ from omlx.api.openai_models import (
     ModelsResponse,
     ResponseFormat,
     ResponseFormatJsonSchema,
+    StreamOptions,
     ToolCall,
     ToolDefinition,
     Usage,
@@ -246,6 +247,25 @@ class TestResponseFormat:
         assert rf.type == "text"
 
 
+class TestStreamOptions:
+    """Tests for StreamOptions model."""
+
+    def test_defaults(self):
+        """Test StreamOptions defaults to include_usage=False."""
+        opts = StreamOptions()
+        assert opts.include_usage is False
+
+    def test_include_usage_true(self):
+        """Test setting include_usage=True."""
+        opts = StreamOptions(include_usage=True)
+        assert opts.include_usage is True
+
+    def test_include_usage_false_explicit(self):
+        """Test explicitly setting include_usage=False."""
+        opts = StreamOptions(include_usage=False)
+        assert opts.include_usage is False
+
+
 class TestChatCompletionRequest:
     """Tests for ChatCompletionRequest model."""
 
@@ -320,6 +340,35 @@ class TestChatCompletionRequest:
 
         assert data["model"] == "gpt-4"
         assert data["messages"][0]["role"] == "user"
+
+    def test_stream_options_default_is_none(self):
+        """Test stream_options defaults to None."""
+        req = ChatCompletionRequest(
+            model="gpt-4",
+            messages=[Message(role="user", content="Hello")],
+        )
+        assert req.stream_options is None
+
+    def test_stream_options_with_include_usage(self):
+        """Test setting stream_options with include_usage=True."""
+        req = ChatCompletionRequest(
+            model="gpt-4",
+            messages=[Message(role="user", content="Hello")],
+            stream=True,
+            stream_options=StreamOptions(include_usage=True),
+        )
+        assert req.stream_options is not None
+        assert req.stream_options.include_usage is True
+
+    def test_stream_options_as_dict(self):
+        """Test stream_options can be passed as a plain dict."""
+        req = ChatCompletionRequest(
+            model="gpt-4",
+            messages=[Message(role="user", content="Hello")],
+            stream=True,
+            stream_options={"include_usage": True},
+        )
+        assert req.stream_options.include_usage is True
 
 
 class TestChatCompletionResponse:
@@ -501,6 +550,35 @@ class TestCompletionModels:
 
         assert isinstance(req.prompt, list)
         assert len(req.prompt) == 2
+
+    def test_completion_request_stream_options_default_is_none(self):
+        """Test stream_options defaults to None."""
+        req = CompletionRequest(
+            model="gpt-3.5-turbo-instruct",
+            prompt="Once upon a time",
+        )
+        assert req.stream_options is None
+
+    def test_completion_request_stream_options_with_include_usage(self):
+        """Test setting stream_options with include_usage=True."""
+        req = CompletionRequest(
+            model="gpt-3.5-turbo-instruct",
+            prompt="Once upon a time",
+            stream=True,
+            stream_options=StreamOptions(include_usage=True),
+        )
+        assert req.stream_options is not None
+        assert req.stream_options.include_usage is True
+
+    def test_completion_request_stream_options_as_dict(self):
+        """Test stream_options can be passed as a plain dict."""
+        req = CompletionRequest(
+            model="gpt-3.5-turbo-instruct",
+            prompt="Once upon a time",
+            stream=True,
+            stream_options={"include_usage": True},
+        )
+        assert req.stream_options.include_usage is True
 
     def test_completion_response(self):
         """Test creating completion response."""
